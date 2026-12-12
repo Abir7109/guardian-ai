@@ -289,6 +289,7 @@ class TrustedContactResponse(BaseModel):
     name: str
     relationship_label: str
     phone_masked: str
+    phone: Optional[str] = None
     client_contact_id: Optional[str] = None
     is_primary_emergency: bool = False
     emergency_consent: bool = False
@@ -340,7 +341,8 @@ class EmergencyContactSummary(BaseModel):
 
 class EmergencyContactCallIntentResponse(BaseModel):
     contact_id: str
-    incident_id: str
+    incident_id: Optional[str] = None
+    device_id: Optional[str] = None
     name: str
     phone_e164: str
     preferred_language: Literal["en", "bn"] = "en"

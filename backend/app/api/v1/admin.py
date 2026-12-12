@@ -1890,6 +1890,37 @@ def emergency_contact_call_intent(
     )
 
 
+@router.post(
+    "/guard/devices/{device_id}/emergency-contact/call-intent",
+    response_model=EmergencyContactCallIntentResponse,
+)
+def guard_device_emergency_contact_call_intent(
+    device_id: str,
+    admin: User = Depends(require_roles("admin")),
+    db: Session = Depends(get_db),
+):
+    device = db.get(GuardDevice, device_id)
+    if device is None:
+        raise HTTPException(status_code=404, detail="Guard device not found")
+    if not device.lockdown_active:
+        raise HTTPException(status_code=409, detail="Device is not in lockdown")
+    contact = primary_contact(db, device.user_id)
+    if contact is None:
+        raise HTTPException(status_code=404, detail="No consented emergency contact")
+    try:
+        phone = reveal_phone(db, contact, admin, None, None, device_id=device.id)
+    except EmergencyContactError as exc:
+        raise HTTPException(status_code=422, detail=exc.detail) from exc
+    return EmergencyContactCallIntentResponse(
+        contact_id=contact.id,
+        device_id=device.id,
+        name=contact.name,
+        phone_e164=phone,
+        preferred_language=contact.preferred_language if contact.preferred_language in {"en", "bn"} else "en",
+        alert_status=None,
+    )
+
+
 @router.get("/guard/live-map")
 def get_guard_live_map(
     admin: User = Depends(require_roles("reviewer", "admin")),

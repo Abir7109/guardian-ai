@@ -2234,6 +2234,7 @@ def test_emergency_contact_sync_mock_escalation_and_secure_pdf(client: TestClien
         AuditLog,
         AutopilotConfig,
         EmergencyContactAlert,
+        GuardDevice,
         Incident,
         ReportDraft,
         TrustedContact,
@@ -2315,8 +2316,10 @@ def test_emergency_contact_sync_mock_escalation_and_secure_pdf(client: TestClien
     assert contacts.status_code == 200
     by_name = {item["name"]: item for item in contacts.json()}
     assert by_name["Ayesha Rahman"]["is_primary_emergency"] is False
+    assert by_name["Ayesha Rahman"]["phone"] is None
     assert by_name["Rahim Uddin"]["is_primary_emergency"] is True
     assert by_name["Rahim Uddin"]["preferred_language"] == "bn"
+    assert by_name["Rahim Uddin"]["phone"] == "+8801812345678"
 
     reviewer_reg = client.post(
         "/api/v1/auth/register",
@@ -2447,6 +2450,59 @@ def test_emergency_contact_sync_mock_escalation_and_secure_pdf(client: TestClien
             .count()
             >= 1
         )
+
+        lockdown_device = GuardDevice(
+            user_id=owner.id,
+            device_fingerprint=f"emergency-contact-lockdown-{int(started.timestamp())}",
+            label="Emergency contact lockdown phone",
+            armed=True,
+            lockdown_active=True,
+            last_seen_at=started,
+        )
+        db.add(lockdown_device)
+        db.commit()
+        db.refresh(lockdown_device)
+
+        reviewer_device_call = client.post(
+            f"/api/v1/admin/guard/devices/{lockdown_device.id}/emergency-contact/call-intent",
+            headers=reviewer_headers,
+        )
+        assert reviewer_device_call.status_code == 403
+        owner_device_call = client.post(
+            f"/api/v1/admin/guard/devices/{lockdown_device.id}/emergency-contact/call-intent",
+            headers=owner_headers,
+        )
+        assert owner_device_call.status_code == 403
+
+        admin_device_call = client.post(
+            f"/api/v1/admin/guard/devices/{lockdown_device.id}/emergency-contact/call-intent",
+            headers=admin_headers,
+        )
+        assert admin_device_call.status_code == 200, admin_device_call.text
+        assert admin_device_call.json()["phone_e164"] == "+8801812345678"
+        assert admin_device_call.json()["device_id"] == lockdown_device.id
+        assert admin_device_call.json()["incident_id"] is None
+        device_audit = (
+            db.query(AuditLog)
+            .filter(
+                AuditLog.action == "admin.emergency_contact_revealed",
+                AuditLog.created_at >= started,
+            )
+            .order_by(AuditLog.created_at.desc())
+            .first()
+        )
+        assert device_audit is not None
+        assert device_audit.details.get("device_id") == lockdown_device.id
+
+        lockdown_device.lockdown_active = False
+        db.commit()
+        not_locked = client.post(
+            f"/api/v1/admin/guard/devices/{lockdown_device.id}/emergency-contact/call-intent",
+            headers=admin_headers,
+        )
+        assert not_locked.status_code == 409
+        lockdown_device.lockdown_active = True
+        db.commit()
 
         token, token_hash = emergency_service._new_token()
         alert.link_token_hash = token_hash

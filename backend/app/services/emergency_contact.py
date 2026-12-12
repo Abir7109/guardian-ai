@@ -719,12 +719,19 @@ def reveal_phone(
     db: Session,
     contact: TrustedContact,
     admin: User,
-    incident_id: str,
+    incident_id: Optional[str],
     alert: Optional[EmergencyContactAlert] = None,
+    *,
+    device_id: Optional[str] = None,
 ) -> str:
     phone = contact_phone(contact)
     if not phone:
         raise EmergencyContactError("invalid_phone", "Emergency contact phone is invalid.")
+    details: dict[str, Any] = {"contact_id": contact.id}
+    if incident_id:
+        details["incident_id"] = incident_id
+    if device_id:
+        details["device_id"] = device_id
     record_audit(
         db,
         actor_user_id=admin.id,
@@ -732,7 +739,7 @@ def reveal_phone(
         action="admin.emergency_contact_revealed",
         resource_type="emergency_contact_alert" if alert else "trusted_contact",
         resource_id=alert.id if alert else contact.id,
-        details={"incident_id": incident_id, "contact_id": contact.id},
+        details=details,
     )
     db.commit()
     return phone

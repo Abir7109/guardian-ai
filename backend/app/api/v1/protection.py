@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.core.security import encrypt_sensitive, get_current_user
+from app.core.security import decrypt_sensitive, encrypt_sensitive, get_current_user
 from app.models.entities import (
     ChecklistItem,
     ContactShare,
@@ -118,6 +118,11 @@ def list_contacts(user: User = Depends(get_current_user), db: Session = Depends(
             name=c.name,
             relationship_label=c.relationship_label,
             phone_masked=c.phone_masked,
+            phone=(
+                decrypt_sensitive(c.phone_encrypted)
+                if c.is_primary_emergency and c.emergency_consent
+                else None
+            ),
             client_contact_id=c.client_contact_id,
             is_primary_emergency=c.is_primary_emergency,
             emergency_consent=c.emergency_consent,
