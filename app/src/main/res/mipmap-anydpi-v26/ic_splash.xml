@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Guardian AI — API 31+ splash icon.
+
+  Copy to: app/src/main/res/mipmap-anydpi-v26/ic_splash.xml
+
+  The platform splash requires an AdaptiveIconDrawable. Because the badge
+  already contains its own green plate, we set the adaptive *background* to the
+  same full-bleed gradient as the launcher icon and use the badge itself as the
+  foreground — then the splash plate and the launcher plate are the same object,
+  and there is no visible "icon inside a circle" edge.
+
+  No <monochrome> layer on purpose: the splash icon is never themed.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_splash_background" />
+    <foreground android:drawable="@drawable/ic_splash_foreground" />
+</adaptive-icon>

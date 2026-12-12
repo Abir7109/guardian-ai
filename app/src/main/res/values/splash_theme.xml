@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Guardian AI — launch theme (API 23–30 path).
+
+  Copy to: app/src/main/res/values/splash_theme.xml
+
+  Theme.SplashScreen comes from androidx.core:core-splashscreen. It is the only
+  launch surface guaranteed to paint the FIRST frame — a Compose-only loader
+  always flashes black or white first, which is the exact bug this fixes.
+-->
+<resources>
+
+    <style name="Theme.GuardianAI.Splash" parent="Theme.SplashScreen">
+
+        <!-- The ivory canvas. Identical to Theme.GuardianAI's windowBackground,
+             so there is no colour step when the real theme takes over. -->
+        <item name="windowSplashScreenBackground">@color/guardian_splash_canvas</item>
+
+        <!-- The mascot badge, centred by the OS. -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/guardian_splash_icon</item>
+
+        <!-- Transparent icon background: the badge brings its own plate, so a
+             second plate behind it would show as a ring. -->
+        <item name="windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+
+        <item name="postSplashScreenTheme">@style/Theme.GuardianAI</item>
+
+        <!-- Bars in the same tone: no seam at the top or bottom edges. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+
+    </style>
+
+</resources>

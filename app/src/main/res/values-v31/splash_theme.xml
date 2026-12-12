@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Guardian AI — launch theme (API 31+ path).
+
+  Copy to: app/src/main/res/values-v31/splash_theme.xml
+
+  On API 31+ the platform splash screen is mandatory and the OS owns the
+  animation. androidx.core:core-splashscreen maps the compat attributes onto the
+  platform ones, but the platform also requires the *icon* to be an
+  AdaptiveIconDrawable with a background layer — otherwise it draws the bare
+  bitmap inside a circular mask and clips the badge's corners.
+
+  That is why the icon here is @mipmap/ic_splash (an adaptive icon) rather than
+  the raw @drawable/guardian_splash_icon used on the compat path.
+-->
+<resources>
+
+    <style name="Theme.GuardianAI.Splash" parent="Theme.SplashScreen">
+
+        <item name="windowSplashScreenBackground">@color/guardian_splash_canvas</item>
+
+        <!-- Adaptive icon: the platform fills the base layer with
+             windowSplashScreenIconBackgroundColor, then composites the
+             foreground over it. Both layers are the plate gradient, so the
+             result is a seamless green plate with the badge centred. -->
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_splash</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/guardian_plate_green</item>
+
+        <item name="postSplashScreenTheme">@style/Theme.GuardianAI</item>
+
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:forceDarkAllowed">false</item>
+
+    </style>
+
+</resources>

@@ -66,7 +66,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -90,6 +92,7 @@ import com.example.guard.GuardServiceController
 import com.example.guard.GuardUpdateManager
 import com.example.ui.screens.ResourcesDirectoryScreen
 import com.example.ui.screens.TrustedContactsScreen
+import com.example.ui.splash.SplashBrandedView
 import com.example.ui.theme.ButterYellow
 import com.example.ui.theme.GuardianAITheme
 import com.example.ui.theme.OnCharcoal
@@ -98,6 +101,9 @@ import com.example.ui.theme.SoftShadow
 import com.example.ui.theme.WarmIvory
 import com.example.ui.viewmodel.GuardianViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 object GuardianRoutes {
     const val HOME = "home"
@@ -125,12 +131,20 @@ class MainActivity : ComponentActivity() {
     private var sessionStartedAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             GuardianAITheme {
                 GuardianAppRoot()
             }
+        }
+        SplashBrandedView.attach(this, splash)
+        lifecycleScope.launch {
+            withTimeoutOrNull(2_000L) {
+                (application as GuardianApplication).preferencesRepository.prefsFlow.first()
+            }
+            SplashBrandedView.dismiss()
         }
     }
 

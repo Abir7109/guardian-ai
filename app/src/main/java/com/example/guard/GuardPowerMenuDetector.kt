@@ -190,6 +190,27 @@ object GuardPowerMenuDetector {
         "heads_up",
     )
 
+    private val notificationShadeMarkers = listOf(
+        "notificationshade",
+        "notification_shade",
+        "notificationpanel",
+        "notification_panel",
+        "shade",
+        "statusbar",
+        "status_bar",
+        "quick_settings",
+        "quicksettings",
+        "qs_panel",
+        "qspanel",
+        "quick_panel",
+        "quickpanel",
+        "controlcenter",
+        "control_center",
+        "control center",
+        "heads_up",
+        "headsup",
+    )
+
     private val emergencyMarkers = listOf(
         "emergency",
         "জরুরি",
@@ -245,6 +266,11 @@ object GuardPowerMenuDetector {
     fun isSystemUiLikePackage(packageName: String): Boolean =
         packageName.lowercase() in systemUiPackages
 
+    fun isNotificationShadeLike(title: String, className: String): Boolean {
+        val value = "$title $className".lowercase()
+        return notificationShadeMarkers.any { value.contains(it) }
+    }
+
     fun isPotentialPowerMenuPackage(packageName: String): Boolean {
         val pkg = packageName.lowercase()
         return pkg in systemUiPackages || pkg in ambiguousPowerPackages || pkg in unambiguousPowerPackages
@@ -256,6 +282,7 @@ object GuardPowerMenuDetector {
     fun looksLikePowerWindowClass(className: String): Boolean {
         val classLower = className.lowercase()
         if (classLower.isBlank()) return false
+        if (isNotificationShadeLike("", classLower)) return false
         if (nonPowerClassMarkers.any { classLower.contains(it) }) return false
         return classMarkers.any { classLower.contains(it) }
     }
@@ -270,6 +297,7 @@ object GuardPowerMenuDetector {
     fun looksLikePowerTitle(title: String): Boolean {
         val titleLower = title.lowercase()
         if (titleLower.isBlank()) return false
+        if (isNotificationShadeLike(titleLower, "")) return false
         if (nonPowerClassMarkers.any { titleLower.contains(it) }) return false
         return strongTextMarkers.any { titleLower.contains(it) }
     }
@@ -298,6 +326,7 @@ object GuardPowerMenuDetector {
         val pkg = packageName.lowercase()
         if (pkg in unambiguousPowerPackages) return true
         if (pkg !in systemUiPackages && pkg !in ambiguousPowerPackages) return false
+        if (isNotificationShadeLike(windowTitle, className)) return false
 
         val classLower = className.lowercase()
         val textLower = "$text $windowTitle".lowercase()
@@ -305,7 +334,14 @@ object GuardPowerMenuDetector {
         if (classMarkers.any { classLower.contains(it) }) return true
         if (nonPowerClassMarkers.any { classLower.contains(it) }) return false
 
-        if (strongTextMarkers.any { textLower.contains(it) }) return true
+        if (strongTextMarkers.any { textLower.contains(it) }) {
+            if (pkg in systemUiPackages) {
+                val hasWeakMarker = weakTextMarkers.any { textLower.contains(it) }
+                val hasEmergency = emergencyMarkers.any { textLower.contains(it) }
+                if (!hasWeakMarker && !hasEmergency) return false
+            }
+            return true
+        }
 
         val weakHits = weakTextMarkers.count { textLower.contains(it) }
         if (weakHits >= 2) return true

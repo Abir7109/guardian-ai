@@ -385,6 +385,7 @@ export interface AdminGuardDevice {
   last_location_source?: string;
   location_sharing: boolean;
   location_age_seconds?: number;
+  emergency_contact?: EmergencyContactSummary | null;
   push_ready?: boolean;
   fcm_token_updated_at?: string | null;
 }

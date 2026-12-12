@@ -10,6 +10,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -111,6 +112,7 @@ class GuardAccessibilityService : AccessibilityService() {
             runtimeStore.isLockdownActive ||
             GuardController.value.alarmActive ||
             GuardController.value.sirenActive
+        val shadeActive = activeWindowIsNotificationShade()
         val potentialPowerMenu = GuardPowerMenuDetector.isPotentialPowerMenuPackage(packageName)
         val eventText = if (potentialPowerMenu) {
             buildString {
@@ -129,7 +131,8 @@ class GuardAccessibilityService : AccessibilityService() {
             startWatchdog()
         }
 
-        if (potentialPowerMenu &&
+        if (!shadeActive &&
+            potentialPowerMenu &&
             GuardPowerMenuDetector.looksLikePowerMenu(packageName, className, eventText)
         ) {
             handlePowerMenuDetected(packageName, className)
@@ -137,6 +140,7 @@ class GuardAccessibilityService : AccessibilityService() {
         }
 
         if (
+            !shadeActive &&
             potentialPowerMenu &&
             GuardPowerMenuDetector.isSystemUiLikePackage(packageName) &&
             (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
@@ -151,7 +155,7 @@ class GuardAccessibilityService : AccessibilityService() {
             }
         }
 
-        if (alarmActive && event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+        if (!shadeActive && alarmActive && event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             if (packageName != applicationContext.packageName &&
                 GuardPowerMenuDetector.looksLikePowerWindowClass(className)
             ) {
@@ -172,7 +176,8 @@ class GuardAccessibilityService : AccessibilityService() {
             }
         }
 
-        if (alarmActive &&
+        if (!shadeActive &&
+            alarmActive &&
             event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
             GuardPowerMenuDetector.isProbablePowerWindow(packageName, className)
         ) {
@@ -330,6 +335,7 @@ class GuardAccessibilityService : AccessibilityService() {
             GuardController.value.sirenActive
         val armed = alarmActive || GuardController.value.armed
         if (!armed) return
+        if (activeWindowIsNotificationShade()) return
 
         dismissPowerMenuNow()
         val fakeShutdownShown = GuardFakeShutdown.show(this@GuardAccessibilityService)
@@ -415,6 +421,7 @@ class GuardAccessibilityService : AccessibilityService() {
                 val root = window.root ?: continue
                 val pkg = root.packageName?.toString().orEmpty()
                 if (pkg == applicationContext.packageName) continue
+                if (isNotificationShadeWindow(window)) continue
                 val title = window.title?.toString().orEmpty()
                 if (GuardPowerMenuDetector.isLockScreenLike(title, root.className?.toString().orEmpty())) {
                     continue
@@ -429,6 +436,8 @@ class GuardAccessibilityService : AccessibilityService() {
                     return true
                 }
             }
+            val activeWindow = windows.firstOrNull { it.isActive }
+            if (activeWindow != null && isNotificationShadeWindow(activeWindow)) return false
             val activeRoot = rootInActiveWindow ?: return false
             val activePkg = activeRoot.packageName?.toString().orEmpty()
             val activeClass = activeRoot.className?.toString().orEmpty()
@@ -441,6 +450,27 @@ class GuardAccessibilityService : AccessibilityService() {
             if (GuardPowerMenuDetector.looksLikePowerMenu(activePkg, "", "")) return true
             if (!GuardPowerMenuDetector.isPotentialPowerMenuPackage(activePkg)) return false
             GuardPowerMenuDetector.looksLikePowerMenu(activePkg, "", collectText(activeRoot))
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun activeWindowIsNotificationShade(): Boolean {
+        return try {
+            val activeWindow = windows?.firstOrNull { it.isActive } ?: return false
+            isNotificationShadeWindow(activeWindow)
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun isNotificationShadeWindow(window: AccessibilityWindowInfo): Boolean {
+        return try {
+            val root = window.root ?: return false
+            GuardPowerMenuDetector.isNotificationShadeLike(
+                window.title?.toString().orEmpty(),
+                "${root.className?.toString().orEmpty()} ${root.viewIdResourceName.orEmpty()}",
+            )
         } catch (_: Exception) {
             false
         }

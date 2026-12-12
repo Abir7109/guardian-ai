@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Guardian AI — the icon the OS draws inside the native splash (API 23–30).
+
+  Copy to: app/src/main/res/drawable/guardian_splash_icon.xml
+
+  A layer-list: the badge mark, centred at 45 % of the 108dp icon slot (the
+  value the platform reserves so the circular mask never clips). The badge
+  supplies its own green plate, so there is no plate behind it here — an extra
+  plate would show as a ring at the corners.
+
+  On API 31+ this file is bypassed in favour of @mipmap/ic_splash (see
+  values-v31/splash_theme.xml), because the platform insists on an
+  AdaptiveIconDrawable on that path.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:drawable="@drawable/guardian_splash_mark"
+        android:gravity="center"
+        android:width="150dp"
+        android:height="150dp" />
+</layer-list>

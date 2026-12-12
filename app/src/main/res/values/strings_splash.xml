@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copy to: app/src/main/res/values/strings_splash.xml
+  Bangla lives in values-bn/strings_splash.xml
+-->
+<resources>
+    <string name="guardian_splash_tagline">Mobile theft response</string>
+    <string name="guardian_splash_loading">Preparing your protection</string>
+    <string name="guardian_splash_safety">A companion app — not the police or 999. In immediate danger, call 999.</string>
+</resources>

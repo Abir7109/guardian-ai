@@ -1722,6 +1722,7 @@ def list_guard_devices(
             .filter(GuardCommand.device_id == device.id, GuardCommand.status == "pending")
             .count()
         )
+        emergency_contact = primary_contact(db, device.user_id)
         result.append(
             {
                 "id": device.id,
@@ -1771,6 +1772,9 @@ def list_guard_devices(
                 "location_sharing": device.location_sharing,
                 "location_age_seconds": (
                     location_age_seconds if device.location_sharing else None
+                ),
+                "emergency_contact": (
+                    contact_summary(db, emergency_contact) if emergency_contact else None
                 ),
             }
         )

@@ -264,8 +264,9 @@ Extend `_purge_user_account_data` to delete `app_activity_events` for the user
   account blocking to avoid cross-account attribution. Feature-level
   `feature_used` events are not instrumented yet.
 - Verified locally: backend 35 tests, dashboard `tsc`/`next build`, Android
-  50 unit tests, and `assembleDebug` for v3/1.2.0 (APK SHA-256
-  `b9de1376df72942910509f84fa7bad5b015a0ccbee59e50eb22c40d1ba0783ff`).
+  50 unit tests, and `assembleDebug` for v3/1.2.0 with the branded splash and
+  sheriff-ghost launcher icon (APK SHA-256
+  `B256359E53A1EA3083598D3B3A18448FAC6F8D41EA5BC4D22887532A1A818113`).
 
 ## Testing
 

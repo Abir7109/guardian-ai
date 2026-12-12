@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copy to: app/src/main/res/values-bn/strings_splash.xml -->
+<resources>
+    <string name="guardian_splash_tagline">মোবাইল চুরি প্রতিক্রিয়া</string>
+    <string name="guardian_splash_loading">আপনার সুরক্ষা প্রস্তুত হচ্ছে</string>
+    <string name="guardian_splash_safety">এটি একটি সহায়ক অ্যাপ — পুলিশ বা ৯৯৯ নয়। তাৎক্ষণিক বিপদে ৯৯৯-এ কল করুন।</string>
+</resources>

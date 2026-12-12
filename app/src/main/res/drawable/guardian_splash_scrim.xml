@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Guardian AI — legibility scrim (day).
+
+  Copy to: app/src/main/res/drawable/guardian_splash_scrim.xml
+
+  Horizontal band that fades the lower third toward the canvas colour so the
+  wordmark always has contrast, regardless of how the wash lands after
+  centerCrop. Top stays fully transparent: the badge must not be dimmed.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="@android:color/transparent"
+        android:centerColor="@android:color/transparent"
+        android:endColor="#CCF8F3E7"
+        android:type="linear" />
+</shape>
