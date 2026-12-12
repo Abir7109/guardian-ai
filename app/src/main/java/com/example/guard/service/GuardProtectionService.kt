@@ -27,6 +27,7 @@ import com.example.guard.GuardLocationAlertController
 import com.example.guard.GuardLocationHelper
 import com.example.guard.GuardLocationUploader
 import com.example.guard.GuardNotificationHelper
+import com.example.guard.GuardNotificationListenerService
 import com.example.guard.GuardPermissions
 import com.example.guard.GuardPhotoCapture
 import com.example.guard.GuardPhotoDelivery
@@ -57,6 +58,7 @@ class GuardProtectionService : Service() {
     @Volatile private var cameraFgsActive = false
     @Volatile private var captureInProgress = false
     private var lastCameraPromotionAttemptAt = 0L
+    private var lastListenerRebindAttemptAt = 0L
     @Volatile private var lastTriggerReady: Boolean? = null
     @Volatile private var lastPowerShieldReady: Boolean? = null
     private lateinit var prefs: com.example.guard.GuardPreferencesRepository
@@ -131,6 +133,21 @@ class GuardProtectionService : Service() {
         delay(4_000L)
         while (true) {
             try {
+                if (settings.armed &&
+                    GuardPermissions.isNotificationListenerEnabled(this) &&
+                    !GuardNotificationListenerService.isConnected()
+                ) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastListenerRebindAttemptAt >= LISTENER_REBIND_RETRY_MS) {
+                        lastListenerRebindAttemptAt = now
+                        GuardRemoteLogger.logWarn(
+                            this,
+                            "trigger",
+                            "Chat notification listener is unbound; requesting rebind",
+                        )
+                        GuardNotificationListenerService.requestRebind(this)
+                    }
+                }
                 val permissions = GuardPermissions.snapshot(this)
                 if (settings.armed) {
                     if (!permissions.messagingTriggerReady) {
@@ -472,6 +489,7 @@ class GuardProtectionService : Service() {
         private const val SIM_TAMPER_INITIAL_DELAY_MS = 8_000L
         private const val SIM_TAMPER_INTERVAL_MS = 10_000L
         private const val TRIGGER_ACCESS_INTERVAL_MS = 30_000L
+        private const val LISTENER_REBIND_RETRY_MS = 60_000L
         private const val CAMERA_PROMOTION_RETRY_MS = 60_000L
     }
 }

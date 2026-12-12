@@ -447,7 +447,8 @@ export interface EmergencyContactSummary {
 
 export interface EmergencyContactCallIntentResponse {
   contact_id: string;
-  incident_id: string;
+  incident_id?: string | null;
+  device_id?: string | null;
   name: string;
   phone_e164: string;
   preferred_language: "en" | "bn";

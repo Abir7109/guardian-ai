@@ -1247,6 +1247,7 @@ export default function AdminDashboardPage() {
       | "end_lockdown"
       | "stop_siren"
   ) {
+    setTab("guard");
     setCommandDeviceId(deviceId || guardDevices[0]?.id || "");
     setCommandType(command);
     setCommandReason("");
@@ -1259,7 +1260,13 @@ export default function AdminDashboardPage() {
       document
         .getElementById("guard-command-composer")
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
-    }, 60);
+    }, 250);
+  }
+
+  function openGuardDevice(deviceId: string) {
+    setTab("guard");
+    setGuardView("lockdown");
+    setCommandDeviceId(deviceId);
   }
 
   function reviewGuardCommand(e: React.FormEvent) {
@@ -4218,10 +4225,14 @@ export default function AdminDashboardPage() {
         <EmergencyMode
           emergencies={liveMap?.emergencies ?? []}
           devices={guardDevices}
+          events={guardEvents}
+          commands={commands}
           token={token}
           isAdmin={isAdmin}
           onOpenLiveMap={() => setTab("live")}
           onOpenIncident={openIncidentById}
+          onOpenGuard={openGuardDevice}
+          onRefresh={() => loadAllData(token)}
         />
       )}
 

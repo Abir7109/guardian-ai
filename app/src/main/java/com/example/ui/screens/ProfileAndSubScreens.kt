@@ -61,6 +61,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -772,6 +773,7 @@ fun TrustedContactsScreen(
     state: GuardianMainUiState,
     viewModel: GuardianViewModel,
     onBack: () -> Unit,
+    openEditorOnStart: Boolean = false,
 ) {
     BackHandler(onBack = onBack)
     val bn = state.prefs.language == "bn"
@@ -785,7 +787,21 @@ fun TrustedContactsScreen(
     var emergencyLanguage by remember { mutableStateOf("en") }
     var emergencyConsent by remember { mutableStateOf(false) }
     var emergencyError by remember { mutableStateOf<String?>(null) }
+    var editorAutoOpened by remember { mutableStateOf(false) }
     val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
+
+    LaunchedEffect(openEditorOnStart, primaryContact?.id) {
+        if (!openEditorOnStart || editorAutoOpened) return@LaunchedEffect
+        val saved = primaryContact ?: return@LaunchedEffect
+        emergencyName = saved.name
+        emergencyRelation = saved.relationshipLabel
+        emergencyPhone = viewModel.decryptContactPhone(saved.phoneEncrypted)
+        emergencyLanguage = saved.preferredLanguage
+        emergencyConsent = true
+        emergencyError = null
+        showEmergencyDialog = true
+        editorAutoOpened = true
+    }
 
     LazyColumn(
         modifier = Modifier

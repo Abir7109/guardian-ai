@@ -134,6 +134,7 @@ data class EmergencyContactRes(
     val name: String,
     @Json(name = "relationship_label") val relationshipLabel: String,
     @Json(name = "phone_masked") val phoneMasked: String,
+    val phone: String? = null,
     @Json(name = "client_contact_id") val clientContactId: String? = null,
     @Json(name = "is_primary_emergency") val isPrimaryEmergency: Boolean = false,
     @Json(name = "emergency_consent") val emergencyConsent: Boolean = false,
@@ -525,6 +526,11 @@ interface GuardianApiService {
         @Header("Authorization") bearer: String,
         @Body req: SyncBatchReq,
     ): Response<SyncBatchRes>
+
+    @GET("api/v1/contacts")
+    suspend fun listEmergencyContacts(
+        @Header("Authorization") bearer: String,
+    ): Response<List<EmergencyContactRes>>
 
     @PUT("api/v1/contacts/{clientContactId}")
     suspend fun upsertEmergencyContact(

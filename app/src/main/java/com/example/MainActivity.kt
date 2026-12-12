@@ -112,6 +112,7 @@ object GuardianRoutes {
     const val ASSISTANT = "assistant"
     const val CHECKLIST = "checklist"
     const val CONTACTS = "contacts"
+    const val CONTACTS_EDIT = "contacts_edit"
     const val RESOURCES = "resources"
     const val GUARD = "guard"
     const val GUARD_SETUP = "guard_setup"
@@ -360,6 +361,7 @@ fun GuardianAppRoot(
                                         onOpenIncident = { id -> navController.navigate(GuardianRoutes.incidentDetail(id)) },
                                         onOpenAssistant = { navigateTop(GuardianRoutes.ASSISTANT) },
                                         onOpenContacts = { navController.navigate(GuardianRoutes.CONTACTS) },
+                                        onEditPrimaryContact = { navController.navigate(GuardianRoutes.CONTACTS_EDIT) },
                                         onOpenGuardSetup = { navController.navigate(GuardianRoutes.GUARD_SETUP) },
                                         onOpenGuard = { navController.navigate(GuardianRoutes.GUARD) },
                                         onSyncNow = { viewModel.triggerSyncNow() },
@@ -428,6 +430,14 @@ fun GuardianAppRoot(
                                         state = state,
                                         viewModel = viewModel,
                                         onBack = { navController.popBackStack() },
+                                    )
+                                }
+                                composable(GuardianRoutes.CONTACTS_EDIT) {
+                                    TrustedContactsScreen(
+                                        state = state,
+                                        viewModel = viewModel,
+                                        onBack = { navController.popBackStack() },
+                                        openEditorOnStart = true,
                                     )
                                 }
                                 composable(GuardianRoutes.RESOURCES) {

@@ -2,6 +2,7 @@ package com.example.guard
 
 import android.app.Notification
 import android.content.ComponentName
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -27,6 +28,9 @@ class GuardNotificationListenerService : NotificationListenerService() {
     @Volatile
     private var rebindScheduled = false
 
+    @Volatile
+    private var connected = false
+
     override fun onCreate() {
         super.onCreate()
         instance = this
@@ -40,6 +44,7 @@ class GuardNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        connected = true
         GuardRemoteLogger.logInfo(
             this,
             "notification",
@@ -50,6 +55,7 @@ class GuardNotificationListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        connected = false
         GuardRemoteLogger.logWarn(
             this,
             "notification",
@@ -186,6 +192,7 @@ class GuardNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        connected = false
         if (instance === this) instance = null
         handler.removeCallbacksAndMessages(null)
         GuardRemoteLogger.logWarn(this, "notification", "Notification listener service destroyed")
@@ -400,6 +407,29 @@ class GuardNotificationListenerService : NotificationListenerService() {
 
         @Volatile
         private var instance: GuardNotificationListenerService? = null
+
+        fun isConnected(): Boolean = instance?.connected == true
+
+        fun requestRebind(context: Context) {
+            if (!GuardPermissions.isNotificationListenerEnabled(context)) return
+            if (isConnected()) return
+            try {
+                NotificationListenerService.requestRebind(
+                    ComponentName(context, GuardNotificationListenerService::class.java),
+                )
+                GuardRemoteLogger.logInfo(
+                    context,
+                    "notification",
+                    "Notification listener rebind requested from app process",
+                )
+            } catch (error: Exception) {
+                GuardRemoteLogger.logWarn(
+                    context,
+                    "notification",
+                    "Notification listener rebind request failed: ${error.javaClass.simpleName}",
+                )
+            }
+        }
 
         fun findLiveReplyAction(
             packageName: String,

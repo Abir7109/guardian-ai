@@ -23,9 +23,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,12 +63,14 @@ fun HomeScreen(
     onOpenIncident: (String) -> Unit,
     onOpenAssistant: () -> Unit,
     onOpenContacts: () -> Unit,
+    onEditPrimaryContact: () -> Unit,
     onOpenGuardSetup: () -> Unit,
     onOpenGuard: () -> Unit,
     onSyncNow: () -> Unit,
 ) {
     val bn = state.prefs.language == "bn"
     val activeIncident = state.activeIncident
+    val primaryContact = state.contacts.firstOrNull { it.isPrimaryEmergency && it.emergencyConsent }
 
     LazyColumn(
         modifier = Modifier
@@ -275,9 +279,26 @@ fun HomeScreen(
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary,
                             )
+                            Text(
+                                text = primaryContact?.let { "${it.name} - ${it.phoneMasked}" }
+                                    ?: "Add or edit your emergency contact anytime",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TextSecondary,
+                            )
                         }
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        IconButton(
+                            onClick = onEditPrimaryContact,
+                            modifier = Modifier.testTag("home_edit_emergency_contact"),
+                        ) {
+                            Icon(
+                                Icons.Outlined.Edit,
+                                contentDescription = "Edit emergency contact",
+                                tint = SoftCharcoal,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                         Text(
                             text = "${state.contacts.size}",
                             style = MaterialTheme.typography.headlineMedium,

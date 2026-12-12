@@ -334,14 +334,7 @@ object GuardPowerMenuDetector {
         if (classMarkers.any { classLower.contains(it) }) return true
         if (nonPowerClassMarkers.any { classLower.contains(it) }) return false
 
-        if (strongTextMarkers.any { textLower.contains(it) }) {
-            if (pkg in systemUiPackages) {
-                val hasWeakMarker = weakTextMarkers.any { textLower.contains(it) }
-                val hasEmergency = emergencyMarkers.any { textLower.contains(it) }
-                if (!hasWeakMarker && !hasEmergency) return false
-            }
-            return true
-        }
+        if (strongTextMarkers.any { textLower.contains(it) }) return true
 
         val weakHits = weakTextMarkers.count { textLower.contains(it) }
         if (weakHits >= 2) return true

@@ -98,6 +98,7 @@ class GuardianRepository(
                 prefsRepo.setSession(b.fullName, b.email, b.accessToken, b.refreshToken, offlineOnly = false)
                 GuardNotificationHelper.clearBlockedNotification(context)
                 runCatching { retryPendingEmergencyContactSync() }
+                runCatching { restorePrimaryEmergencyContactFromRemote() }
                 Result.success(Unit)
             } else {
                 val detail = runCatching {
@@ -130,6 +131,7 @@ class GuardianRepository(
                 val b = resp.body()!!
                 prefsRepo.setSession(b.fullName, b.email, b.accessToken, b.refreshToken, offlineOnly = false)
                 runCatching { retryPendingEmergencyContactSync() }
+                runCatching { restorePrimaryEmergencyContactFromRemote() }
                 Result.success("Registered with backend")
             } else {
                 Result.failure(Exception("Registration error (${resp.code()})"))
@@ -592,6 +594,42 @@ class GuardianRepository(
         return synced
     }
 
+    suspend fun restorePrimaryEmergencyContactFromRemote(): Boolean {
+        val prefs = prefsFlow.first()
+        if (prefs.offlineModeOnly || prefs.accessToken.isBlank()) return false
+        if (db.trustedContactDao().getPrimaryEmergencyContact() != null) return false
+        val resp = runCatching {
+            api.listEmergencyContacts("Bearer ${prefs.accessToken}")
+        }.getOrNull() ?: return false
+        if (!resp.isSuccessful) return false
+        val remote = resp.body().orEmpty().firstOrNull {
+            it.isPrimaryEmergency && it.emergencyConsent && !it.phone.isNullOrBlank()
+        } ?: return false
+        val phone = remote.phone?.trim().orEmpty()
+        if (phone.isBlank()) return false
+        val encryptedPhone = runCatching { KeystoreCryptoManager.encrypt(phone) }.getOrNull()
+            ?: return false
+        val clientContactId = remote.clientContactId?.takeIf { it.isNotBlank() }
+            ?: UUID.randomUUID().toString()
+        val contact = TrustedContactEntity(
+            name = remote.name,
+            relationshipLabel = remote.relationshipLabel.ifBlank { "Family" },
+            phoneEncrypted = encryptedPhone,
+            phoneMasked = remote.phoneMasked.ifBlank { maskLocalPhone(phone) },
+            isVerified = remote.isVerified,
+            notifySmsConsent = remote.notifySmsConsent,
+            clientContactId = clientContactId,
+            isPrimaryEmergency = true,
+            emergencyConsent = true,
+            preferredLanguage = if (remote.preferredLanguage == "bn") "bn" else "en",
+            syncStatus = "synced",
+        )
+        db.trustedContactDao().deleteContactByClientId(clientContactId)
+        db.trustedContactDao().clearOtherPrimaryContacts(contact.id)
+        db.trustedContactDao().insertContact(contact)
+        return true
+    }
+
     suspend fun deleteTrustedContact(id: String): String {
         val prefs = prefsFlow.first()
         val contact = db.trustedContactDao().getContactById(id)
@@ -979,9 +1017,10 @@ class GuardianRepository(
 
     suspend fun triggerManualSyncNow(): String {
         val contactSynced = retryPendingEmergencyContactSync()
+        val contactRestored = restorePrimaryEmergencyContactFromRemote()
         val pending = db.syncOutboxDao().getPendingItems()
         if (pending.isEmpty()) {
-            return if (contactSynced > 0) {
+            return if (contactSynced > 0 || contactRestored) {
                 "Emergency contact sync completed."
             } else {
                 "All local records are already synchronized."
