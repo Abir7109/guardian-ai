@@ -18,7 +18,8 @@ object BiometricPromptHelper {
         val executor: Executor = ContextCompat.getMainExecutor(activity)
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                val signed = runCatching { request.signature.sign() }.getOrNull()
+                val signature = result.cryptoObject?.signature ?: request.signature
+                val signed = runCatching { signature.sign() }.getOrNull()
                 if (signed == null) {
                     onFailure("Biometric signature could not be generated. Try again.")
                 } else {
@@ -47,6 +48,12 @@ object BiometricPromptHelper {
 
             override fun onAuthenticationFailed() {
             }
+        }
+        try {
+            request.signature.update(request.data)
+        } catch (_: Exception) {
+            onFailure("Biometric signature could not be prepared. Try again.")
+            return
         }
         val prompt = BiometricPrompt(activity, executor, callback)
         val info = BiometricPrompt.PromptInfo.Builder()
